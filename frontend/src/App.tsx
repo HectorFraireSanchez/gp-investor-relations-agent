@@ -12,6 +12,8 @@ const examples = [
   { label: 'Redwood capital calls', prompt: 'What outstanding capital calls does Redwood Family Office have?' },
 ]
 
+const startupNoticeDelayMs = 8_000
+
 type ConversationMessage =
   | { id: number; role: 'user'; content: string }
   | { id: number; role: 'assistant'; response: RenderedResponse }
@@ -23,10 +25,12 @@ export default function App() {
   const [messages, setMessages] = useState<ConversationMessage[]>([])
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<Citation | null>(null)
+  const [showStartupNotice, setShowStartupNotice] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
   const history = useRef<HTMLDivElement>(null)
   const followLatest = useRef(true)
   const inFlight = useRef(false)
+  const hasReceivedBriefing = useRef(false)
   const citationTrigger = useRef<HTMLElement | null>(null)
   const nextMessageId = useRef(0)
   const loading = pendingPrompt !== null
@@ -53,6 +57,9 @@ export default function App() {
     followLatest.current = true
     setPendingPrompt(submittedPrompt)
     setError(null)
+    const startupTimer = hasReceivedBriefing.current ? undefined : window.setTimeout(
+      () => setShowStartupNotice(true), startupNoticeDelayMs,
+    )
     try {
       const { conversation_id: returnedId, ...response } = await generateBriefing(submittedPrompt, conversationId)
       if (typeof returnedId !== 'string' || !returnedId.trim() || (conversationId !== null && returnedId !== conversationId)) {
@@ -60,12 +67,15 @@ export default function App() {
       }
       const userMessage: ConversationMessage = { id: nextMessageId.current++, role: 'user', content: submittedPrompt }
       const assistantMessage: ConversationMessage = { id: nextMessageId.current++, role: 'assistant', response }
+      hasReceivedBriefing.current = true
       setMessages((previous) => [...previous, userMessage, assistantMessage])
       setConversationId(returnedId)
       setPrompt('')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Something went wrong. Please try again.')
     } finally {
+      window.clearTimeout(startupTimer)
+      setShowStartupNotice(false)
       inFlight.current = false
       setPendingPrompt(null)
     }
@@ -102,7 +112,6 @@ export default function App() {
     </header>
 
     <main className="mx-auto flex min-h-0 w-full max-w-[1040px] flex-1 flex-col px-3 pt-3 sm:px-6 sm:pt-5">
-      <p className="sr-only" role="status">{loading ? 'Northstar is preparing a response. This may take a moment.' : hasConversation && !error ? 'Your response is ready.' : ''}</p>
       <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-xl border border-b-0 border-line bg-white shadow-sm" aria-labelledby="briefing-heading">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-7 sm:py-4">
           <div>
@@ -117,6 +126,11 @@ export default function App() {
             {hasConversation && <button type="button" className="secondary-button text-xs" disabled={loading} onClick={newConversation}>New conversation</button>}
           </div>
         </div>
+        <p role="status" className={showStartupNotice ? 'shrink-0 border-b border-line bg-canvas px-4 py-3 text-sm leading-6 text-muted sm:px-8' : 'sr-only'}>
+          {showStartupNotice ? 'Still preparing your briefing. The free Render backend may be waking up, which can take about a minute.'
+            : loading ? 'Northstar is preparing a response. This may take a moment.'
+            : hasConversation && !error ? 'Your response is ready.' : ''}
+        </p>
         <div ref={history} role="region" aria-label="Conversation history" tabIndex={0} aria-busy={loading}
           onScroll={(event) => {
             const pane = event.currentTarget

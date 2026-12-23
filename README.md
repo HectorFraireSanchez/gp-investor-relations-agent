@@ -2,6 +2,8 @@
 
 **Live demo: [Try Northstar](https://northstar-h9q9.onrender.com/)**
 
+The demo's [free Render backend](https://render.com/docs/free#spinning-down-on-idle) sleeps after 15 minutes of inactivity and can take about a minute to wake. Opening the demo starts waking it while you type. If your first briefing is still taking a while, the app shows a status message.
+
 Northstar helps investor-relations professionals at a private-market fund manager prepare for investor conversations. Built around fictional Northstar Capital, it brings together financial records, reporting obligations, and past meeting notes into a briefing with citations. All investors, documents, and financial data are synthetic.
 
 ![The deployed Northstar application showing a Redwood meeting briefing with financial facts, reporting obligations, meeting context, and numbered sources](docs/images/northstar-demo.png)

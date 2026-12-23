@@ -82,6 +82,35 @@ describe('meeting preparation', () => {
     expect(generate).toHaveBeenCalledTimes(2)
   })
 
+  it('announces a possible cold start only while waiting for the first briefing', async () => {
+    vi.useFakeTimers()
+    try {
+      let finish!: (response: BriefingResponse) => void
+      generate.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
+      render(<App />)
+      const form = screen.getByRole('form', { name: 'Briefing request' })
+      const status = screen.getByRole('status')
+
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Prepare Redwood' } })
+      fireEvent.submit(form)
+      expect(status).not.toHaveTextContent(/free Render backend/)
+      act(() => { vi.advanceTimersByTime(8_000) })
+      expect(status).toHaveTextContent(/free Render backend/)
+      expect(status).not.toHaveClass('sr-only')
+      await act(async () => finish(result))
+      expect(status).toHaveTextContent('Your response is ready.')
+
+      fireEvent.click(screen.getByRole('button', { name: 'New conversation' }))
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Prepare Beacon' } })
+      fireEvent.submit(form)
+      act(() => { vi.advanceTimersByTime(8_000) })
+      expect(status).not.toHaveTextContent(/free Render backend/)
+      await act(async () => finish(result))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('retains turns while loading and keeps each answer’s citations independent', async () => {
     let finish!: (response: BriefingResponse) => void
     generate.mockResolvedValueOnce(result).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))

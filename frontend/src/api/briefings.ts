@@ -2,6 +2,14 @@ import type { BriefingResponse } from '../types/briefing'
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL?.trim() || 'http://localhost:8000').replace(/\/+$/, '')
 
+export async function wakeBackend(): Promise<void> {
+  try {
+    await fetch(`${baseUrl}/health`, { cache: 'no-store' })
+  } catch {
+    // A failed wake request should never block a briefing.
+  }
+}
+
 export async function generateBriefing(prompt: string, conversationId?: string | null): Promise<BriefingResponse> {
   let response: Response
   try {

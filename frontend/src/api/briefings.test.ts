@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { generateBriefing } from './briefings'
+import { generateBriefing, wakeBackend } from './briefings'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -8,6 +8,23 @@ afterEach(() => {
 })
 
 describe('briefing transport', () => {
+  it('wakes the configured backend with an uncached health request', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', '  https://api.example.test/service///  ')
+    vi.resetModules()
+    const { wakeBackend: wakeConfiguredBackend } = await import('./briefings')
+    const fetch = vi.fn().mockResolvedValue(new Response('{"status":"ok"}'))
+    vi.stubGlobal('fetch', fetch)
+
+    await wakeConfiguredBackend()
+
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('https://api.example.test/service/health', { cache: 'no-store' })
+  })
+
+  it('treats a failed wake request as best effort', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    await expect(wakeBackend()).resolves.toBeUndefined()
+  })
+
   it.each([
     [undefined, 'http://localhost:8000/api/briefings'],
     ['', 'http://localhost:8000/api/briefings'],
